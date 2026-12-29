@@ -23,14 +23,15 @@ Out of the box on plain Linux:
 
 ## Status
 
-Developed on Ubuntu 26.04, kernel 7.0.
+Tested on one Edge 610 with Ubuntu 26.04, kernel 7.0.
 
 | Part | State |
 |---|---|
-| Watchdog | The I2C writes are in use on real hardware. The wrapper script here is new. |
-| Uplink settings | Tested by hand from userspace: links at 1 Gb/s. |
-| `edge610-dsa` module | **Not yet built or tested.** |
-| SFP transmit enable | **Not yet tested.** |
+| Watchdog | The script works when run by hand. Not yet tested at boot. |
+| RJ45 ports | All six appear. GE1 tested: 1 Gb/s link, DHCP, about 940 Mb/s each way. GE2 to GE6 not yet tested with a cable. |
+| SFP ports | `eno4` linked at 1 Gb/s and got a DHCPv6 lease; no IPv4 lease in that test, cause unknown. `eno3` not tested. |
+| Bridging GE ports | Not yet tested. |
+| Start at boot | Not yet tested. |
 
 ## Install
 
@@ -64,6 +65,9 @@ DKMS rebuilds the module when the kernel is upgraded.
 - Do not put an address on `eno1`. It carries the tagged traffic of all six.
 - The six GE ports share **1 Gb/s** to the CPU. The board has a second uplink
   (`eno2`), but `mv88e6xxx` uses only one, so it is idle.
+- All six GE ports have the same MAC address, as is normal for DSA. If you plug
+  two of them into the same network without bridging them, give one a different
+  `macaddress` in netplan.
 - Each SFP port has its own 1 Gb/s, which makes it the better WAN port.
 
 ## How it works
@@ -76,8 +80,10 @@ first five minutes.
 
 **Driver.** `driver/edge610-dsa.c` contains no switch driver of its own. It
 tells the kernel's `mv88e6xxx` driver that the switch exists, brings up the
-link between switch and CPU, and turns on the SFP transmitters. Register
-details are in [docs/hardware.md](docs/hardware.md).
+link between switch and CPU, and turns on the SFP transmitters. It also works
+around two properties of the X553 network controller, slow access to the
+switch and a length check that drops some tagged frames. Details are in
+[docs/hardware.md](docs/hardware.md).
 
 ## Troubleshooting
 

@@ -29,6 +29,22 @@ SFP2 ----------------------------X553 05:00.0 (eno3)
 - After power-on every port is disabled and the PHYs are powered down
   (measured).
 
+### MDIO access
+
+The NIC firmware connects the MDIO pins only to the holder of its "PHY token".
+Without it every read returns `0xffff` (measured). `ixgbe` takes and returns
+the token around each access, which costs 40 ms, so loading `mv88e6xxx` on
+its bus took over four minutes. The module takes the token once and drives the
+MDIO registers itself: 45 us per access, and it loads in one second. The token
+survives resets of both ports and can be taken twice without harm (measured).
+
+While the module is loaded, do not access the switch through `ixgbe`, for
+example with `SIOCGMIIREG` on `eno1`. That returns the token and cuts the
+module off from the switch.
+
+If you poke at the NIC from userspace: reading `0x15f70` or `0x15f78` claims a
+hardware semaphore, which you then have to release.
+
 ## Uplinks
 
 The board straps ports 9 and 10 to 2500BASE-X (C_Mode `0xb`), and the X553
@@ -46,6 +62,15 @@ about a second (measured):
 
 `ethtool eno1` keeps listing 2500baseT as supported even then.
 
+### Length check
+
+The switch puts a 4-byte DSA tag before the EtherType. In trapped frames, such
+as STP, the tag looks like an 802.3 length field that does not match the frame.
+The X553 counts these as `rx_length_errors` and `ixgbe` drops them. Clearing
+`HLREG0` bit 27 (`0x4240`) stops that (measured). A NIC reset sets the bit
+again, so the module clears it whenever the uplink comes up. The EDSA tag
+format would avoid the problem, but `mv88e6xxx` does not offer it for this chip.
+
 ## SMBus
 
 All on the iSMT adapter (bus 0 on the test unit; DiagOS calls it bus 1).
@@ -58,5 +83,5 @@ All on the iSMT adapter (bus 0 on the test unit; DiagOS calls it bus 1).
 | `0x31` | `0x10`, `0x11` | CPLD: one register per SFP cage |
 
 SFP cage register bits (reported): 7 = transmitter off, 1 = loss of signal,
-0 = no module. Bit 7 was set in both at boot (measured). Which register
-belongs to which cage is not confirmed.
+0 = no module. Bit 7 was set in both at boot, and register `0x10` belongs to
+the cage on `eno4` (measured).
