@@ -1,0 +1,48 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# SPDX-FileCopyrightText: 2026 Joe Saiko
+#
+# Disarm the hardware watchdog (a PIC microcontroller) on the Edge 610.
+# Left armed, it resets the board about five minutes after power-on.
+set -eu
+
+product=$(cat /sys/class/dmi/id/product_name)
+if [ "$product" != EDGE610 ]; then
+	echo "not an Edge 610 (found: $product), refusing to write to I2C" >&2
+	exit 1
+fi
+
+modprobe i2c-dev
+modprobe i2c-ismt
+
+# There are two SMBus adapters and their numbering is not fixed, so look the
+# iSMT one up by name.
+bus=
+for try in 1 2 3 4 5 6 7 8 9 10; do
+	for a in /sys/bus/i2c/devices/i2c-*; do
+		case $(cat "$a/name" 2>/dev/null) in
+		*iSMT*) bus=${a##*/i2c-} ;;
+		esac
+	done
+	[ -n "$bus" ] && [ -e "/dev/i2c-$bus" ] && break
+	bus=
+	sleep 0.5
+done
+[ -n "$bus" ] || { echo "iSMT SMBus adapter not found" >&2; exit 1; }
+
+clear_reg() {	# address register
+	for try in 1 2 3 4 5; do
+		if i2cset -y "$bus" "$1" "$2" 0x00 b &&
+		   [ "$(i2cget -y "$bus" "$1" "$2" b)" = 0x00 ]; then
+			return 0
+		fi
+		sleep 0.2
+	done
+	echo "could not clear $1 register $2 on i2c-$bus" >&2
+	exit 1
+}
+
+clear_reg 0x22 0x00	# watchdog enable
+clear_reg 0x24 0x00	# default count, low byte
+clear_reg 0x24 0x01	# default count, high byte
+echo "watchdog disarmed (i2c-$bus)"

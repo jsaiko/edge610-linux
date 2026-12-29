@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# SPDX-FileCopyrightText: 2026 Joe Saiko
+#
+# Edge 610 front ports. GE1-GE6 are switch ports created by the edge610-dsa
+# module; eno1 is their internal uplink and must not get an address.
+# eno2 is a second, unused uplink. eno3/eno4 are the SFP cages.
+network:
+  version: 2
+  ethernets:
+    eno1: &internal
+      optional: true
+      accept-ra: false
+      link-local: []
+    eno2: *internal
+    eno3: &port
+      optional: true
+      dhcp4: true
+      dhcp4-overrides: {route-metric: 100}
+    eno4: *port
+    GE1: *port
+    GE2: *port
+    GE3: *port
+    GE4: *port
+    GE5: *port
+    GE6: *port

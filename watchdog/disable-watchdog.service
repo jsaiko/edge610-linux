@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# SPDX-FileCopyrightText: 2026 Joe Saiko
+
+[Unit]
+Description=Disable Edge 610 (VEP1400) hardware watchdog
+After=systemd-modules-load.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/edge610-watchdog-off
+
+[Install]
+WantedBy=multi-user.target
