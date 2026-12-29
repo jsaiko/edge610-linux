@@ -31,7 +31,7 @@ Tested on one Edge 610 with Ubuntu 26.04, kernel 7.0.
 | RJ45 ports | All six appear. GE1 tested: 1 Gb/s link, DHCP, about 940 Mb/s each way. GE2 to GE6 not yet tested with a cable. |
 | SFP ports | `eno4` linked at 1 Gb/s and got a DHCPv6 lease; no IPv4 lease in that test, cause unknown. `eno3` not tested. |
 | Bridging GE ports | Not yet tested. |
-| Start at boot | Not yet tested. |
+| Driver start at boot | Works. |
 
 ## Install
 
